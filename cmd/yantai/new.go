@@ -57,6 +57,7 @@ func runNew(cmd *cobra.Command, args []string) error {
 		filepath.Join(absPath, "internal", "handler"),
 		filepath.Join(absPath, "internal", "service"),
 		filepath.Join(absPath, "internal", "model"),
+		filepath.Join(absPath, "internal", "router"),
 		filepath.Join(absPath, "migrations"),
 	}
 
@@ -71,7 +72,7 @@ func runNew(cmd *cobra.Command, args []string) error {
 		filepath.Join(absPath, "main.go"),
 		"main.go",
 		mainGoTemplate,
-		nil,
+		map[string]string{"Module": moduleName},
 	); err != nil {
 		return err
 	}
@@ -91,6 +92,16 @@ func runNew(cmd *cobra.Command, args []string) error {
 		filepath.Join(absPath, "config", "config.yaml"),
 		"config.yaml",
 		configYamlTemplate,
+		nil,
+	); err != nil {
+		return err
+	}
+
+	// Write internal/router/router.go
+	if err := writeTemplateFile(
+		filepath.Join(absPath, "internal", "router", "router.go"),
+		"router.go",
+		routerGoTemplate,
 		nil,
 	); err != nil {
 		return err

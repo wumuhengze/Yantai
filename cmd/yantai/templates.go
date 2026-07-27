@@ -12,9 +12,8 @@ package main
 const mainGoTemplate = `package main
 
 import (
-	"github.com/gin-gonic/gin"
 	"github.com/wumuhengze/Yantai"
-	"github.com/wumuhengze/Yantai/pkg/response"
+	approuter "{{.Module}}/internal/router"
 )
 
 func main() {
@@ -24,9 +23,8 @@ func main() {
 	}
 	defer app.Shutdown(nil)
 
-	app.Router().GET("/ping", func(c *gin.Context) {
-		response.JSON(c.Writer, c.Request, gin.H{"pong": true})
-	})
+	// Register all routes (built-in + auto-registered from route files)
+	approuter.SetupRoutes(app.Router())
 
 	app.Run()
 }
@@ -57,6 +55,58 @@ auth:
   secret: ""
   issuer: yantai
   expiration: 7200
+`
+
+// ---------------------------------------------------------------------------
+// Router template
+// ---------------------------------------------------------------------------
+
+// routerGoTemplate is the main router file with built-in /pong route and
+// auto-binding of routes registered by other files via Register() in init().
+const routerGoTemplate = `package router
+
+import (
+	"github.com/gin-gonic/gin"
+
+	"github.com/wumuhengze/Yantai/pkg/response"
+	"github.com/wumuhengze/Yantai/pkg/router"
+)
+
+// RouteRegistrar is a function that registers routes on a router.
+type RouteRegistrar func(r *router.Router)
+
+var registrars []RouteRegistrar
+
+// Register adds a route registrar to the auto-binding list.
+// Call this in init() functions of route files to auto-register routes.
+//
+// Example (in user_route.go):
+//
+//	package router
+//
+//	func init() {
+//	    Register(func(r *router.Router) {
+//	        r.GET("/users", listUsers)
+//	        r.POST("/users", createUser)
+//	    })
+//	}
+func Register(fn RouteRegistrar) {
+	registrars = append(registrars, fn)
+}
+
+// SetupRoutes registers all routes including the built-in /pong route
+// and any routes auto-registered by other route files via Register().
+func SetupRoutes(r *router.Router) {
+	// Built-in route
+	r.GET("/pong", func(c *gin.Context) {
+		response.JSON(c.Writer, c.Request, gin.H{"pong": true})
+	})
+
+	// Auto-registered routes from other *_route.go files
+	for _, reg := range registrars {
+		reg(r)
+	}
+}
 `
 
 // ---------------------------------------------------------------------------
